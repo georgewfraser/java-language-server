@@ -2,6 +2,7 @@ package org.javacs;
 
 import static org.hamcrest.Matchers.*;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.Assert.assertThrows;
 
 import java.io.File; // For File.pathSeparator
 import java.nio.file.Path;
@@ -82,6 +83,15 @@ public class InferConfigTest {
     @Test
     public void dependencyList() {
         assertThat(InferConfig.mvnDependencies(Paths.get("pom.xml"), "dependency:list", null), not(empty()));
+    }
+
+    @Test
+    public void mavenLaunchFailureThrows() {
+        // Maven can't be started when the directory that contains pom.xml doesn't exist
+        var pomXml = Paths.get("no-such-directory/pom.xml");
+        assertThrows(
+                RuntimeException.class,
+                () -> InferConfig.mvnDependencies(pomXml, "dependency:list", null));
     }
 
     @Test

@@ -106,7 +106,31 @@ class InferConfig {
             return bazelClasspath(bazelWorkspaceRoot);
         }
 
+        // Maven, when a subdirectory of a maven project is open
+        var ancestorPomXml = ancestorPomXml();
+        if (ancestorPomXml != null) {
+            return mvnDependencies(ancestorPomXml, "dependency:list", this.envVars);
+        }
+
         return Collections.emptySet();
+    }
+
+    /**
+     * Find the nearest pom.xml above the workspace root, or null if there is none.
+     *
+     * <p>This is only used when the workspace root has no pom.xml of its own and isn't part of a
+     * bazel workspace, which is the case when a subdirectory of a maven project is open.
+     */
+    private Path ancestorPomXml() {
+        for (var current = workspaceRoot.getParent();
+                current != null;
+                current = current.getParent()) {
+            var pomXml = current.resolve("pom.xml");
+            if (Files.exists(pomXml)) {
+                return pomXml;
+            }
+        }
+        return null;
     }
 
     private Path bazelWorkspaceRoot() {
@@ -145,6 +169,12 @@ class InferConfig {
         var bazelWorkspaceRoot = bazelWorkspaceRoot();
         if (Files.exists(bazelWorkspaceRoot.resolve("WORKSPACE"))) {
             return bazelSourcepath(bazelWorkspaceRoot);
+        }
+
+        // Maven, when a subdirectory of a maven project is open
+        var ancestorPomXml = ancestorPomXml();
+        if (ancestorPomXml != null) {
+            return mvnDependencies(ancestorPomXml, "dependency:sources", this.envVars);
         }
 
         return Collections.emptySet();
